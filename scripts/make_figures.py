@@ -2,7 +2,7 @@
 
 Outputs:
   - figures/fig1_mechanism.png  (Hero: Match 2006229, 06:13, M. Tilio wide press trap)
-  - figures/fig2_results.png    (20-Match Zero-ML Validation: Matched Medium Pressure + Shapley Credit Split)
+  - figures/fig2_validation.png (20-Match Validation: Matched Medium Pressure + Shapley Credit Split)
 """
 
 from __future__ import annotations
@@ -287,7 +287,7 @@ def main() -> None:
     fig_dir = Path("figures")
     fig_dir.mkdir(parents=True, exist_ok=True)
     make_figure_1(fig_dir / "fig1_mechanism.png")
-    make_figure_2(fig_dir / "fig2_results.png")
+    make_figure_2(fig_dir / "fig2_validation.png")
 
 
 if __name__ == "__main__":

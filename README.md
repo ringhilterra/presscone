@@ -32,7 +32,7 @@ Across all twenty A-League matches in the official SkillCorner open dataset, we 
 
 Across all completed passes with zero machine learning, PressCone ranked forced backward passes ahead of nearest-defender distance, static circles, and standard pressure flags, while shifted-defender placebos collapsed to chance. Because PressCone relies only on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera.
 
-![Backpass rate under matched medium pressure and average Shapley credit split across 20 A-League matches](figures/fig2_results.png)
+![Backpass rate under matched medium pressure and average Shapley credit split across 20 A-League matches](figures/fig2_validation.png)
 *Fig. 2 — Left: Backpass rate under matched SkillCorner medium pressure across all 20 A-League matches. Right: Average Shapley credit share across the 151 tight-press plays.*
 
 ## Conclusion
