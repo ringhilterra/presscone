@@ -21,7 +21,7 @@ With twenty matches of open tracking data—and a need for a tool a coach can in
 
 PressCone adapts velocity obstacles from robotics to football tracking data. Starting from the ball carrier’s movement (using only past frames), we map every carry—each combination of speed and direction—the player can realistically reach next. Each defender reacts and accelerates within realistic limits, carving out a cone of carries they can intercept. The same reach test checks every passing lane, and the touchline acts as an eleventh defender by taking away any carry that runs out of bounds.
 
-When defenders overlap, they split the credit. If two defenders can both stop the same carry, each gets half; if three cover it, each gets a third. Summing those shares across every carry gives exact Shapley values from cooperative game theory. Every defender’s share, plus the touchline, adds up cleanly to the total press while separating routes closed alone from shared cover. Full equations and configurable defaults live in [docs/METHODS.md](docs/METHODS.md).
+When defenders overlap, they split the credit. If two defenders can both stop the same carry, each gets half; if three cover it, each gets a third. Summing those shares across every carry gives exact Shapley values from cooperative game theory. Every defender’s share, plus the touchline, adds up cleanly to the total press while separating routes closed alone from shared cover.
 
 `<FIGURE 1 HERE>`  
 *Fig. 1 — Pitch snapshot, carrier escape options, and Shapley credit split on a real A-League press.*
@@ -60,7 +60,7 @@ out.print_summary()
 out.plot()
 ```
 
-Explore real SkillCorner plays in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), or run tests and reproduce the full twenty-match evaluation and figures (official SkillCorner data downloads automatically):
+Explore real SkillCorner plays in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), or see [`docs/METHODS.md`](docs/METHODS.md) for full equations, configurable defaults, and 20-match validation tables. Run tests and reproduce the evaluation and figures (official SkillCorner data downloads automatically):
 
 ```bash
 pip install -e ".[dev]"

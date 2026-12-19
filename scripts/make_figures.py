@@ -129,8 +129,8 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
     )
     fig.text(
         0.036, 0.868,
-        f"Official SkillCorner open data · All {res['n_matches']} A-League matches · Completed passes rated \"Medium Pressure\" with a forward option (n = {room['completed'] + lim['completed']})",
-        fontsize=10.2, color=PALETTE["muted"],
+        f"Official SkillCorner open data · All {res['n_matches']} A-League matches · Completed passes labelled \"Medium Pressure\" by SkillCorner (n = {room['completed'] + lim['completed']}, forward option available)",
+        fontsize=10.0, color=PALETTE["muted"],
     )
 
     # =========================================================================
@@ -168,7 +168,7 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
         )
 
     ax_a.annotate(
-        f"{mp['relative_risk']:.1f}× more backpasses\n(same pressure label)",
+        f"{mp['relative_risk']:.1f}× more backpasses\n(same SkillCorner label)",
         xy=(0.75, 28.5), xytext=(-0.05, 29.8),
         ha="left", va="center", fontsize=9.4, fontweight="bold", color="#7C5308",
         bbox=dict(boxstyle="round,pad=0.45", facecolor=PALETTE["gold_bg"], edgecolor=PALETTE["gold"], linewidth=1.2),
@@ -188,8 +188,8 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
     ax_a.set_yticks([0, 10, 20, 30, 40])
     ax_a.set_yticklabels(["0%", "10%", "20%", "30%", "40%"], fontsize=9.2, color=PALETTE["muted"])
     ax_a.set_title(
-        "Backpass rate under matched medium pressure",
-        loc="left", fontsize=11.4, fontweight="bold", color=PALETTE["ink"], pad=16,
+        "Backpass rate under SkillCorner \"Medium Pressure\"",
+        loc="left", fontsize=11.1, fontweight="bold", color=PALETTE["ink"], pad=16,
     )
 
     # =========================================================================
