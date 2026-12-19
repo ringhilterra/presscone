@@ -17,7 +17,7 @@ Machine learning can learn patterns from large football datasets, but it has two
 1. It requires large amounts of clean, labeled tracking data.
 2. It is hard for coaches to interpret or test in "what-if" scenarios.
 
-Because we only have twenty matches of open tracking data, and because coaches need a tool they can inspect and adjust, PressCone uses physics and cooperative game theory instead. It needs no training data and runs in under a millisecond per frame.
+Because we only have twenty matches of open tracking data, and because coaches need a tool they can inspect and adjust, PressCone uses physics and cooperative game theory instead. It needs no training data and takes about a millisecond per frame on an Apple M4 Pro once tracking data is loaded.
 
 PressCone adapts velocity obstacles from robotics to football tracking data. Starting from the ball carrier's current movement (using only past frames), we sample the possible carries (combinations of speed and direction) the player can realistically reach next. Each defender reacts and accelerates within realistic speed limits, closing off a cone of carries they can intercept. We apply the same reach test to open passing lanes, and treat the touchline as an eleventh defender by taking away any carry that runs out of bounds.
 
@@ -33,7 +33,7 @@ Across all twenty A-League matches in the official SkillCorner open dataset, we 
 ![Backpass rate under matched medium pressure and average Shapley credit split across 20 A-League matches](figures/fig2_validation.png)
 *Fig. 2 - Left: Backpass rate under SkillCorner's medium-pressure label across all 20 A-League matches. Right: Average Shapley credit share across the 151 tight-press plays.*
 
-Across all 11,094 completed passes in the twenty matches, PressCone separated forced backward passes better than nearest-defender distance, static circles, and SkillCorner's pressure flag, while shifted-defender placebos dropped to chance. Because PressCone only depends on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera (full tables in [`docs/EVALUATION.md`](docs/EVALUATION.md)).
+Across 11,094 completed passes, PressCone distinguished backward passes better than nearest-defender distance and static circles. It also outperformed SkillCorner’s pressure flag on the 10,628 passes with that label. Shifting defenders to a different reception brought performance close to chance. Because PressCone only depends on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera (full tables in [`docs/EVALUATION.md`](docs/EVALUATION.md)).
 
 ## Conclusion
 
@@ -43,13 +43,17 @@ A current limitation is that a single freeze-frame estimates which routes stay p
 
 ## Quickstart & Reproduction
 
-Install the package (`numpy`, `pandas`, `pyarrow`, `matplotlib`):
+Use Python 3.11 or newer. From a terminal on macOS or Linux, clone the repository and create a fresh environment.
 
 ```bash
-pip install -e .
+git clone https://github.com/ringhilterra/presscone.git
+cd presscone
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
 ```
 
-Run on a real SkillCorner match (official open data downloads automatically on first run):
+Run this example in Python from the repository root. It downloads the official SkillCorner match on first use and saves the plot as `presscone.png`.
 
 ```python
 from presscone import press_cone_from_skillcorner
@@ -58,15 +62,19 @@ from presscone.data import load_match
 match = load_match(2006229)
 out = press_cone_from_skillcorner(match, frame=3749, carrier_id=159941, attacking_side="right_to_left")
 out.print_summary()
-out.plot()
+out.plot(save_path="presscone.png")
 ```
+
+Expect **93.6% carry closure** and **100% forward closure**. This example checks all nine outfield teammates (7 of 9 lanes blocked). Figure 1 and the notebook’s first example use the two SkillCorner passing options tagged at reception (1 of 2 blocked).
 
 You can also call `press_cone(...)` directly on NumPy arrays, or pass a `kloppy` `TrackingDataset` (optional: `pip install kloppy`) into `press_cone_from_kloppy(dataset, frame_id=3749)`. See [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb) for a full walkthrough, [`docs/METHODS.md`](docs/METHODS.md) for equations and configurable defaults, and [`docs/EVALUATION.md`](docs/EVALUATION.md) for full 20-match validation tables.
 
-Run tests and reproduce the evaluation and figures (official SkillCorner data downloads automatically):
+To run the tests and rebuild both figures and the evaluation from the repository root, use the same environment. The first full run downloads about 2 GB of official SkillCorner data to `data/cup/`.
 
 ```bash
-pip install -e ".[dev]"
-pytest -q
-python scripts/evaluate.py && python scripts/make_figures.py
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python scripts/evaluate.py --recompute && python scripts/make_figures.py
 ```
+
+Check `outputs/evaluation_results.json` for 20 matches, 14,944 receptions, 11,094 completed passes and a 3.30× backpass rate ratio. The figures are in `figures/`. Omit `--recompute` on later runs to reuse the scored data.
