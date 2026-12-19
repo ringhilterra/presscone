@@ -33,7 +33,7 @@ Across all twenty A-League matches in the official SkillCorner open dataset, we 
 ![Backpass rate under matched medium pressure and average Shapley credit split across 20 A-League matches](figures/fig2_validation.png)
 *Fig. 2 - Left: Backpass rate under SkillCorner's medium-pressure label across all 20 A-League matches. Right: Average Shapley credit share across the 151 tight-press plays.*
 
-Across all 11,094 completed passes in the twenty matches, PressCone separated forced backward passes better than nearest-defender distance, static circles, and SkillCorner's pressure flag, while shifted-defender placebos dropped to chance. Because PressCone only depends on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera (full tables in [`docs/METHODS.md`](docs/METHODS.md)).
+Across all 11,094 completed passes in the twenty matches, PressCone separated forced backward passes better than nearest-defender distance, static circles, and SkillCorner's pressure flag, while shifted-defender placebos dropped to chance. Because PressCone only depends on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera (full tables in [`docs/EVALUATION.md`](docs/EVALUATION.md)).
 
 ## Conclusion
 
@@ -60,7 +60,7 @@ out.print_summary()
 out.plot()
 ```
 
-Walk through real SkillCorner plays in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), or see [`docs/METHODS.md`](docs/METHODS.md) for the full equations, configurable defaults, and 20-match validation tables. Run tests and reproduce the evaluation and figures (official SkillCorner data downloads automatically):
+Walk through real SkillCorner plays in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), see [`docs/METHODS.md`](docs/METHODS.md) for full equations and configurable defaults, or see [`docs/EVALUATION.md`](docs/EVALUATION.md) for the full 20-match validation tables. Run tests and reproduce the evaluation and figures (official SkillCorner data downloads automatically):
 
 ```bash
 pip install -e ".[dev]"
