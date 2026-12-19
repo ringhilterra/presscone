@@ -75,8 +75,8 @@ def make_figure_1(out_path: Path) -> None:
         passes_xy=s["passes_xy"],
         pass_labels=po_names[: len(s["passes_xy"])],
         carrier_name=carrier_name,
-        match_subtitle="SkillCorner Match 2006229 · Melbourne City vs Macarthur FC (06:13) · 100% Camera-Detected",
-        outcome_note="Tilio forced backward\nto N. Atkinson",
+        match_subtitle="SkillCorner Match 2006229 · Melbourne City vs. Macarthur FC (06:13) · Nearest defender: 3.7 m",
+        outcome_note="Observed outcome:\nBackward pass to\nN. Atkinson",
         save_path=str(out_path),
         dpi=240,
     )

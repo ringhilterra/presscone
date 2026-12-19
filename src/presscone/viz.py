@@ -10,25 +10,26 @@ import numpy as np
 
 from .core import PressConeConfig, PressConeResult, _compute_vo_coverage, make_velocity_grid
 
-# Colorblind-safe editorial palette
+# Editorial palette matched to the PressCone video and validation figures
 COLORS = {
+    "paper": "#F8F7F3",
     "pitch_bg": "#F4F7F4",
     "pitch_line": "#CBD5E1",
     "touchline": "#334155",
     "carrier": "#F59E0B",
     "carrier_edge": "#78350F",
-    "open": "#22C55E",
-    "def1": "#E63946",  # 1st contributor (crimson)
-    "def2": "#0D9488",  # 2nd contributor (teal)
-    "def3": "#2563EB",  # 3rd contributor (royal blue)
+    "open": "#2FA87E",      # Open escape routes
+    "def1": "#E86853",      # 1st contributor (coral)
+    "def2": "#2E93C9",      # 2nd contributor (blue)
+    "def3": "#3B82F6",      # 3rd contributor
     "def_other": "#94A3B8",
-    "boundary": "#475569",  # Touchline ("11th defender")
-    "overlap": "#7C3AED",  # Shared double-coverage (m(u) >= 2)
-    "pass_open": "#16A34A",
-    "pass_blocked": "#DC2626",
+    "boundary": "#64748B",  # Touchline ("11th defender")
+    "overlap": "#8B68CC",   # Shared coverage (m(u) >= 2)
+    "pass_open": "#2FA87E",
+    "pass_blocked": "#D94F3D",
     "att_team": "#FDE68A",
-    "text_dark": "#0F172A",
-    "text_muted": "#475569",
+    "text_dark": "#1E242B",
+    "text_muted": "#5A6570",
 }
 
 
@@ -86,21 +87,23 @@ def plot_presscone_hero(
     match_subtitle: str = "",
     outcome_note: str = "",
     save_path: Optional[str] = None,
+    dpi: int = 220,
 ) -> plt.Figure:
-    """Render Figure 1: 3-panel hero (Pitch Snapshot | Velocity-Space Escape Dial | Exact Shapley)."""
+    """Render Figure 1: unified 3-view PressCone breakdown (Pitch | Escape Dial | Exact Shapley)."""
     plt.rcParams.update(
         {
             "font.family": "sans-serif",
-            "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-            "axes.edgecolor": "#CBD5E1",
+            "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica Neue"],
+            "axes.edgecolor": "#D8DDD8",
         }
     )
 
-    fig = plt.figure(figsize=(16.2, 6.2), dpi=220, facecolor="white")
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.05, 0.92], wspace=0.34)
+    fig = plt.figure(figsize=(16.2, 6.2), dpi=dpi, facecolor=COLORS["paper"])
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.12, 1.08, 0.94], wspace=0.34)
     ax_p = fig.add_subplot(gs[0, 0])
     ax_d = fig.add_subplot(gs[0, 1])
     ax_s = fig.add_subplot(gs[0, 2])
+    ax_s.set_facecolor(COLORS["paper"])
 
     # Rank defenders by exact Shapley credit
     order = np.argsort(-res.shapley_defenders)
@@ -168,17 +171,23 @@ def plot_presscone_hero(
                 zorder=5,
             )
             if pass_labels and k < len(pass_labels):
-                # Keep the text off diagonal pass lines.
+                # Keep pass labels well clear of pass arrows and touchline.
+                is_behind = passes_xy[k, 0] < carrier_xy[0] - 1.0
                 toward_left = passes_xy[k, 0] > carrier_xy[0] + 10
-                above = toward_left and passes_xy[k, 1] > carrier_xy[1]
+                if is_behind:
+                    dx_p, dy_p, ha_p = 0, -14, "center"
+                elif toward_left:
+                    dx_p, dy_p, ha_p = -6, 6 if passes_xy[k, 1] > carrier_xy[1] else -12, "right"
+                else:
+                    dx_p, dy_p, ha_p = 6, -4, "left"
                 ax_p.annotate(
                     pass_labels[k],
                     (passes_xy[k, 0], passes_xy[k, 1]),
-                    xytext=(-4 if toward_left else 4, 6 if above else -11),
-                    ha="right" if toward_left else "left",
-                    bbox=dict(fc="white", ec="none", alpha=0.85, pad=0.8),
+                    xytext=(dx_p, dy_p),
+                    ha=ha_p,
+                    bbox=dict(fc="white", ec="none", alpha=0.88, pad=1.0),
                     textcoords="offset points",
-                    fontsize=7.5,
+                    fontsize=7.8,
                     color=col,
                     fontweight="bold",
                     zorder=7,
@@ -311,9 +320,9 @@ def plot_presscone_hero(
             ha="center", va="top", fontsize=8.4, fontweight="bold", color=COLORS["touchline"]
         )
 
-    ax_p.set_xlabel("Attacking Direction (+x, metres)  →", fontsize=9, color=COLORS["text_muted"])
-    ax_p.set_ylabel("Pitch Width (y, metres)", fontsize=9, color=COLORS["text_muted"])
-    ax_p.set_title("A. Match freeze-frame   ·   Attack →", fontsize=11, fontweight="bold", color=COLORS["text_dark"], pad=10)
+    ax_p.set_xlabel("Attacking direction (+x, m)  →", fontsize=9, color=COLORS["text_muted"])
+    ax_p.set_ylabel("Pitch width (y, m)", fontsize=9, color=COLORS["text_muted"])
+    ax_p.set_title("Match freeze-frame  ·  Attack →", fontsize=11, fontweight="bold", color=COLORS["text_dark"], pad=10)
     if outcome_note:
         ax_p.text(
             0.03, 0.96, outcome_note, transform=ax_p.transAxes,
@@ -368,14 +377,14 @@ def plot_presscone_hero(
         edgecolor=COLORS["carrier_edge"], linewidth=1.8, zorder=7
     )
     ax_d.annotate(
-        "v_carrier", (carrier_v[0], carrier_v[1]),
-        xytext=(6, -12), textcoords="offset points", fontsize=8, fontweight="bold",
+        "Carrier velocity", (carrier_v[0], carrier_v[1]),
+        xytext=(7, -14), textcoords="offset points", fontsize=7.8, fontweight="bold",
         color=COLORS["carrier_edge"],
-        bbox=dict(boxstyle="round,pad=0.15", fc="#FEF3C7", ec=COLORS["carrier_edge"], lw=0.7),
+        bbox=dict(boxstyle="round,pad=0.18", fc="#FEF3C7", ec=COLORS["carrier_edge"], lw=0.7),
         zorder=8,
     )
 
-    # Pass-ray directional markers on outer ring (radius = 6.9 m/s)
+    # Pass-ray directional markers on outer ring
     if passes_xy is not None and len(passes_xy) > 0:
         r_ring = cfg.carrier_vmax_mps + 0.55
         for k in range(len(passes_xy)):
@@ -386,21 +395,21 @@ def plot_presscone_hero(
             col = COLORS["pass_blocked"] if blocked else COLORS["pass_open"]
             mk = "X" if blocked else "^"
             ax_d.scatter(ux_p, uy_p, s=95, c=col, marker=mk, edgecolor="white", lw=0.8, zorder=9)
-    lim = cfg.carrier_vmax_mps + 1.45
+    lim = cfg.carrier_vmax_mps + 1.9
     ax_d.set_xlim(-lim, lim)
     ax_d.set_ylim(-lim, lim)
     ax_d.set_aspect("equal")
-    ax_d.text(lim - 0.2, 0.25, "Forward →", ha="right", va="bottom", fontsize=8, fontweight="bold", color=COLORS["text_muted"])
-    ax_d.text(-lim + 0.2, 0.25, "← Backward", ha="left", va="bottom", fontsize=8, color=COLORS["text_muted"])
+    ax_d.text(lim - 0.25, 0.25, "Forward →", ha="right", va="bottom", fontsize=8, fontweight="bold", color=COLORS["text_muted"])
+    ax_d.text(-lim + 0.25, 0.25, "← Backward", ha="left", va="bottom", fontsize=8, color=COLORS["text_muted"])
     ax_d.text(
-        -lim + 0.3, lim - 0.35, "Purple = shared   ·   Green = open\n× Blocked pass    △ Open pass",
-        ha="left", va="top", fontsize=7.5, color=COLORS["text_muted"],
-        bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#E2E8F0", alpha=0.9),
+        -lim + 0.3, lim - 0.25, "Purple = shared  ·  Green = open\n× Blocked pass   △ Open pass",
+        ha="left", va="top", fontsize=7.4, color=COLORS["text_muted"],
+        bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#D8DDD8", alpha=0.92),
         zorder=9,
     )
-    ax_d.set_xlabel("Carrier Escape Velocity u_x (m/s)", fontsize=9, color=COLORS["text_muted"])
-    ax_d.set_ylabel("Carrier Escape Velocity u_y (m/s)", fontsize=9, color=COLORS["text_muted"])
-    ax_d.set_title(f"B. Escape dial   ·   {cfg.horizon_s:.1f} seconds", fontsize=11, fontweight="bold", color=COLORS["text_dark"], pad=10)
+    ax_d.set_xlabel("Forward carry speed (m/s)", fontsize=9, color=COLORS["text_muted"])
+    ax_d.set_ylabel("Lateral carry speed (m/s)", fontsize=9, color=COLORS["text_muted"])
+    ax_d.set_title(f"Carrier escape dial  ·  {cfg.horizon_s:.1f} s horizon", fontsize=11, fontweight="bold", color=COLORS["text_dark"], pad=10)
 
     # Dial status badge
     open_pct = 100.0 * (1.0 - res.carry_closure_total)
@@ -444,26 +453,26 @@ def plot_presscone_hero(
     ax_s.set_yticks(y_pos)
     ax_s.set_yticklabels(labels_s, fontsize=9, fontweight="bold", color=COLORS["text_dark"])
     ax_s.set_xlim(0, max(54.0, float((uniq_vals + sh_vals).max()) * 1.25))
-    ax_s.set_xlabel("Share of Carrier Escape Dial (%)", fontsize=9, color=COLORS["text_muted"])
-    ax_s.set_title("C. Exact Shapley Pressing Credit", fontsize=11, fontweight="bold", color=COLORS["text_dark"], pad=10)
+    ax_s.set_xlabel("Share of carrier escape dial (%)", fontsize=9, color=COLORS["text_muted"])
+    ax_s.set_title("Exact Shapley pressing credit", fontsize=11, fontweight="bold", color=COLORS["text_dark"], pad=10)
     ax_s.spines["top"].set_visible(False)
     ax_s.spines["right"].set_visible(False)
     ax_s.grid(axis="x", color="#E2E8F0", lw=0.8)
     ax_s.set_axisbelow(True)
-    ax_s.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), frameon=False,
+    ax_s.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), frameon=False,
                 fontsize=8.5, ncol=2, columnspacing=1, handlelength=1.4)
 
     # Master title
     fig.suptitle(
         "PressCone: Velocity-Space Escape Dial & Exact Collective Pressing Credit",
-        fontsize=13.5, fontweight="bold", color=COLORS["text_dark"], y=0.99
+        fontsize=13.5, fontweight="bold", color=COLORS["text_dark"], y=0.985
     )
     if match_subtitle:
-        fig.text(0.5, 0.935, match_subtitle, ha="center", fontsize=9.5, color=COLORS["text_muted"])
+        fig.text(0.5, 0.928, match_subtitle, ha="center", fontsize=9.5, color=COLORS["text_muted"])
 
-    plt.subplots_adjust(left=0.05, right=0.98, top=0.85, bottom=0.17)
+    plt.subplots_adjust(left=0.05, right=0.98, top=0.84, bottom=0.17)
     if save_path:
-        fig.savefig(save_path, dpi=220, bbox_inches="tight", facecolor="white")
+        fig.savefig(save_path, dpi=dpi, bbox_inches="tight", facecolor=COLORS["paper"])
     return fig
 
 
