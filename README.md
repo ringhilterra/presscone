@@ -1,4 +1,4 @@
-# PressCone: Measuring Collective Pressing and Individual Credit
+# PressCone: A Velocity-Space Model for Collective Pressing and Individual Attribution
 
 *SkillCorner × PySport Analytics Cup 2.0 (Football)* · `<YOUTUBE VIDEO LINK HERE>`
 
