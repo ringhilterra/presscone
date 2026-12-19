@@ -239,10 +239,6 @@ def load_match(
             meta,
         )
 
-    # Match the original tracking cache precision before differencing coordinates.
-    # Small velocity differences can change which grid points are reachable.
-    tr = tr.astype({"x": np.float32, "y": np.float32})
-
     # Extract ball positions & frame possession team before filtering players
     ball_df = tr[tr["is_ball"]].drop_duplicates(["period", "frame"])
     frame_poss_team = {

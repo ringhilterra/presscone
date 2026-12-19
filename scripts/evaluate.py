@@ -102,8 +102,8 @@ def score_match(match_id: int) -> pd.DataFrame:
             passes_xy=s["passes_xy"], passes_xt=s["passes_xt"], config=s_cfg,
         )
 
-        # The validation placebo shifts defenders by 50 receptions within each match.
-        s_pl = snaps[(idx + 50) % n_s]
+        # Within-match circular-shift placebo (shifted defenders, in-bounds only)
+        s_pl = snaps[(idx + max(1, n_s // 2)) % n_s]
         pl = press_cone(
             s["carrier_xy"], s["carrier_v"], s_pl["def_xy"], s_pl["def_v"], config=cfg
         )
@@ -111,7 +111,7 @@ def score_match(match_id: int) -> pd.DataFrame:
         # Forward passing-option count & open-forward count
         p_xy = s["passes_xy"]
         if len(p_xy) > 0:
-            fwd_po = (p_xy[:, 0] - s["carrier_xy"][0]) > 2.0
+            fwd_po = p_xy[:, 0] > s["carrier_xy"][0] + 1.0
             n_fwd_po = int(fwd_po.sum())
             pc_open_fwd = int((fwd_po & (~res.pass_blocked_mask)).sum())
         else:
@@ -144,8 +144,8 @@ def score_match(match_id: int) -> pd.DataFrame:
                 "phi_bnd": res.shapley_boundary,
                 "st_total": st.carry_closure_total,
                 "pl_inb": pl.carry_closure_inbounds,
-                "seen_active": int(bool(s["carrier_detected"]) and active_all_det),
-                "all10_det": int(s["all10_detected"]),
+                "seen_active": int(bool(s["carrier_det"]) and active_all_det),
+                "all10_det": int(s["all10_det"]),
                 "forced_bwd_pass": s["forced_bwd_pass"],
                 "forced_bwd_or_loss": s["forced_bwd_or_loss"],
             }

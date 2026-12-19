@@ -1,7 +1,6 @@
 # Competition data (never commit raw SkillCorner datasets)
 /data/
 outputs/*.parquet
-/presscone.png
 
 # Python / packaging / tooling
 .venv/
