@@ -206,23 +206,45 @@ def plot_presscone_hero(
     )
     ax_p.add_patch(reach_c)
 
-    # Defenders + velocity vectors
+    # Defenders + velocity vectors (shared defending-team fill + colored outer ring matching the dial)
     for i in range(len(def_xy)):
         col = def_color_map[i]
         is_act = res.shapley_defenders[i] > 0.01
         ls_edge = "-" if def_det[i] else "--"
-        sz = 145 if is_act else 75
-        ax_p.scatter(
-            def_xy[i, 0],
-            def_xy[i, 1],
-            s=sz,
-            facecolor=col,
-            edgecolor="white" if def_det[i] else "#0F172A",
-            linewidth=1.8 if is_act else 1.0,
-            linestyle=ls_edge,
-            alpha=0.95 if is_act else 0.55,
-            zorder=6 if is_act else 4,
-        )
+        if is_act:
+            # Outer colored ring matching dial & Shapley bar
+            ax_p.scatter(
+                def_xy[i, 0],
+                def_xy[i, 1],
+                s=225,
+                facecolor="none",
+                edgecolor=col,
+                linewidth=3.0,
+                linestyle=ls_edge,
+                zorder=6,
+            )
+            # Shared dark defending-team fill inside
+            ax_p.scatter(
+                def_xy[i, 0],
+                def_xy[i, 1],
+                s=115,
+                facecolor="#1E293B",
+                edgecolor="white",
+                linewidth=1.0,
+                zorder=7,
+            )
+        else:
+            ax_p.scatter(
+                def_xy[i, 0],
+                def_xy[i, 1],
+                s=75,
+                facecolor="#64748B",
+                edgecolor="white" if def_det[i] else "#1E293B",
+                linewidth=1.0,
+                linestyle=ls_edge,
+                alpha=0.55,
+                zorder=4,
+            )
         # Velocity arrow (scaled by 0.8s)
         spd = float(np.hypot(def_v[i, 0], def_v[i, 1]))
         if is_act and spd > 0.4:

@@ -1,7 +1,7 @@
 """Generate the two PressCone submission figures.
 
 Outputs:
-  - figures/fig1_mechanism.png  (Hero: Match 2006229, 06:13, M. Tilio wide press trap)
+  - figures/fig1_presscone.png  (Hero: Match 2006229, 06:13, M. Tilio wide press trap)
   - figures/fig2_validation.png (20-Match Validation: Matched Medium Pressure + Shapley Credit Split)
 """
 
@@ -286,7 +286,7 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
 def main() -> None:
     fig_dir = Path("figures")
     fig_dir.mkdir(parents=True, exist_ok=True)
-    make_figure_1(fig_dir / "fig1_mechanism.png")
+    make_figure_1(fig_dir / "fig1_presscone.png")
     make_figure_2(fig_dir / "fig2_validation.png")
 
 

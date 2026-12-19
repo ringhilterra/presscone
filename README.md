@@ -23,7 +23,7 @@ PressCone adapts velocity obstacles from robotics to football tracking data. Sta
 
 When defenders overlap, they split the credit. If two defenders can both stop the same carry, each gets half; if three cover it, each gets a third. Summing those shares across every carry gives exact Shapley values from cooperative game theory. Every defender’s share, plus the touchline, adds up cleanly to the total press while separating routes closed alone from shared cover.
 
-![Pitch snapshot, carrier velocity-space escape dial, and exact Shapley pressing credit on a real A-League press](figures/fig1_mechanism.png)
+![Pitch snapshot, carrier velocity-space escape dial, and exact Shapley pressing credit on a real A-League press](figures/fig1_presscone.png)
 *Fig. 1 — Pitch snapshot, carrier escape options, and Shapley credit split on a real A-League press (Marco Tilio, Match 2006229).*
 
 ## Results
