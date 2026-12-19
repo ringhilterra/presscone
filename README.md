@@ -49,22 +49,19 @@ Install the package (`numpy`, `pandas`, `pyarrow`, `matplotlib`):
 pip install -e .
 ```
 
-Run directly on NumPy arrays (copy-paste ready):
+Run on a real SkillCorner match (official open data downloads automatically on first run):
 
 ```python
-import numpy as np
-from presscone import press_cone
+from presscone import press_cone_from_skillcorner
+from presscone.data import load_match
 
-res = press_cone(
-    carrier_xy=np.array([15.0, -32.2]), carrier_v=np.array([0.8, -0.4]),
-    def_xy=np.array([[18.2, -30.2], [11.5, -28.8]]),
-    def_v=np.array([[-2.8, -1.6], [1.4, -2.2]]),
-    passes_xy=np.array([[22.0, -16.0], [6.5, -30.5]]),
-)
-print(f"Closed: {res.carry_closure_total:.1%}", res.shapley_defenders.round(3), round(res.shapley_boundary, 3))
+match = load_match(2006229)
+out = press_cone_from_skillcorner(match, frame=3749, carrier_id=159941, attacking_side="right_to_left")
+out.print_summary()
+out.plot()
 ```
 
-If you also use `kloppy` (optional: `pip install kloppy`), pass any `TrackingDataset` straight into `press_cone_from_kloppy(dataset, frame_id=...)`. Walk through real SkillCorner plays (including `kloppy`) in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), see [`docs/METHODS.md`](docs/METHODS.md) for equations and configurable defaults, or see [`docs/EVALUATION.md`](docs/EVALUATION.md) for full 20-match validation tables.
+You can also call `press_cone(...)` directly on NumPy arrays, or pass a `kloppy` `TrackingDataset` (optional: `pip install kloppy`) into `press_cone_from_kloppy(dataset, frame_id=3749)`. See [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb) for a full walkthrough, [`docs/METHODS.md`](docs/METHODS.md) for equations and configurable defaults, and [`docs/EVALUATION.md`](docs/EVALUATION.md) for full 20-match validation tables.
 
 Run tests and reproduce the evaluation and figures (official SkillCorner data downloads automatically):
 
