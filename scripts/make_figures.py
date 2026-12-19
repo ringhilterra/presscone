@@ -84,12 +84,11 @@ def make_figure_1(out_path: Path) -> None:
 
 
 def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_results.json")) -> None:
-    """Render Figure 2: Side-by-side matched medium-pressure backpass test + Shapley credit split."""
+    """Render Figure 2: Unified validation graphic (matched medium pressure → tight-press credit split)."""
     res = json.loads(results_path.read_text())
     mp = res["medium_pressure_comparison"]
     room, lim = mp["room"], mp["limited"]
     cr = res["tight_press_credit_split"]
-    fov = res["broadcast_fov"]
 
     plt.rcParams.update(
         {
@@ -100,26 +99,45 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
         }
     )
 
-    fig = plt.figure(figsize=(13.6, 5.6), facecolor=PALETTE["paper"])
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.05, 1.15], wspace=0.22, left=0.065, right=0.965, top=0.77, bottom=0.17)
+    fig = plt.figure(figsize=(13.6, 5.7), facecolor=PALETTE["paper"])
+
+    # Single unified white card holding both linked views (drawn behind axes)
+    bg_ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], zorder=0)
+    bg_ax.set_axis_off()
+    bg_ax.set_xlim(0, 1)
+    bg_ax.set_ylim(0, 1)
+    bg_ax.add_patch(
+        patches.FancyBboxPatch(
+            (0.032, 0.115), 0.936, 0.705,
+            boxstyle="round,pad=0.004,rounding_size=0.015",
+            facecolor=PALETTE["panel"], edgecolor=PALETTE["border"], linewidth=1.0, zorder=0,
+        )
+    )
+    # Subtle vertical divider + gentle right-pointing connector arrow inside the unified card
+    bg_ax.plot([0.492, 0.492], [0.155, 0.780], color=PALETTE["grid"], linewidth=1.2, zorder=1)
+    bg_ax.annotate(
+        "", xy=(0.514, 0.515), xytext=(0.470, 0.515),
+        arrowprops=dict(arrowstyle="-|>", color=PALETTE["lead"], lw=1.8, alpha=0.65),
+        zorder=2,
+    )
 
     # Overall title & subtitle
     fig.text(
-        0.065, 0.925,
-        "Fewer escape routes, over 3× more backpasses — and one-third of the credit goes beyond the first presser",
-        fontsize=14.2, fontweight="bold", color=PALETTE["ink"],
+        0.036, 0.928,
+        "Fewer escape routes, over 3× more backpasses — and one-third of credit goes beyond the first presser",
+        fontsize=14.0, fontweight="bold", color=PALETTE["ink"],
     )
     fig.text(
-        0.065, 0.865,
+        0.036, 0.868,
         f"Official SkillCorner open data · All {res['n_matches']} A-League matches · Completed passes rated \"Medium Pressure\" with a forward option (n = {room['completed'] + lim['completed']})",
-        fontsize=10.0, color=PALETTE["muted"],
+        fontsize=10.2, color=PALETTE["muted"],
     )
 
     # =========================================================================
-    # Panel A: Backpass rate under identical SkillCorner medium pressure
+    # Left half: Backpass rate under identical SkillCorner medium pressure
     # =========================================================================
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_a.set_facecolor(PALETTE["panel"])
+    ax_a = fig.add_axes([0.095, 0.215, 0.365, 0.505], zorder=2)
+    ax_a.set_facecolor("none")
     for spine in ("top", "right"):
         ax_a.spines[spine].set_visible(False)
 
@@ -129,31 +147,29 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
     xs = [0.0, 1.0]
     bar_colors = [PALETTE["open"], PALETTE["lead"]]
 
-    ax_a.yaxis.grid(True, linestyle="--", alpha=0.7, color=PALETTE["grid"], zorder=0)
+    ax_a.yaxis.grid(True, linestyle="--", alpha=0.75, color=PALETTE["grid"], zorder=0)
     ax_a.set_axisbelow(True)
 
-    bars = ax_a.bar(xs, rates, width=0.46, color=bar_colors, edgecolor="none", zorder=3)
+    ax_a.bar(xs, rates, width=0.46, color=bar_colors, edgecolor="none", zorder=3)
     ax_a.errorbar(
         xs, rates, yerr=[yerr_lo, yerr_hi],
         fmt="none", ecolor=PALETTE["ink"], elinewidth=1.4, capsize=5, capthick=1.4, zorder=4,
     )
 
-    # Bar value annotations
     counts_txt = [f"{room['backpasses']} of {room['completed']} passes", f"{lim['backpasses']} of {lim['completed']} passes"]
     for x, r_val, hi, c_txt, col in zip(xs, rates, yerr_hi, counts_txt, bar_colors):
         ax_a.text(
-            x, r_val + hi + 2.8, f"{r_val:.1f}%",
+            x, r_val + hi + 2.9, f"{r_val:.1f}%",
             ha="center", va="bottom", fontsize=15.5, fontweight="bold", color=col,
         )
         ax_a.text(
             x, r_val + hi + 0.75, c_txt,
-            ha="center", va="bottom", fontsize=8.8, color=PALETTE["muted"],
+            ha="center", va="bottom", fontsize=9.0, color=PALETTE["muted"],
         )
 
-    # 3.3x lift callout pill
     ax_a.annotate(
         f"{mp['relative_risk']:.1f}× more backpasses\n(same pressure label)",
-        xy=(0.75, 28.5), xytext=(-0.02, 29.8),
+        xy=(0.75, 28.5), xytext=(-0.05, 29.8),
         ha="left", va="center", fontsize=9.4, fontweight="bold", color="#7C5308",
         bbox=dict(boxstyle="round,pad=0.45", facecolor=PALETTE["gold_bg"], edgecolor=PALETTE["gold"], linewidth=1.2),
         arrowprops=dict(arrowstyle="-|>", color=PALETTE["gold"], lw=1.6, connectionstyle="arc3,rad=-0.18"),
@@ -172,15 +188,15 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
     ax_a.set_yticks([0, 10, 20, 30, 40])
     ax_a.set_yticklabels(["0%", "10%", "20%", "30%", "40%"], fontsize=9.2, color=PALETTE["muted"])
     ax_a.set_title(
-        "A. Backpass rate under matched medium pressure",
-        loc="left", fontsize=11.3, fontweight="bold", color=PALETTE["ink"], pad=12,
+        "Backpass rate under matched medium pressure",
+        loc="left", fontsize=11.4, fontweight="bold", color=PALETTE["ink"], pad=16,
     )
 
     # =========================================================================
-    # Panel B: Who closed those carry options? (Shapley credit split on n = 151)
+    # Right half: Credit breakdown for the exact 151 tight-press plays
     # =========================================================================
-    ax_b = fig.add_subplot(gs[0, 1])
-    ax_b.set_facecolor(PALETTE["panel"])
+    ax_b = fig.add_axes([0.520, 0.165, 0.425, 0.560], zorder=2)
+    ax_b.set_facecolor("none")
     for spine in ("top", "right", "left", "bottom"):
         ax_b.spines[spine].set_visible(False)
     ax_b.set_xticks([])
@@ -189,13 +205,13 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
     ax_b.set_ylim(0, 10)
 
     ax_b.set_title(
-        f"B. Who closed those carry options? (n = {lim['completed']} tight presses)",
-        loc="left", fontsize=11.3, fontweight="bold", color=PALETTE["ink"], pad=12,
+        f"Who closed those {lim['completed']} tight presses?",
+        loc="left", fontsize=11.4, fontweight="bold", color=PALETTE["ink"], pad=14,
     )
     ax_b.text(
-        3.5, 9.05,
-        "Average Shapley share of closed carries across the 151 \"Little room to carry\" plays",
-        fontsize=9.1, color=PALETTE["muted"], va="top",
+        0.5, 9.25,
+        "Average Shapley share of closed carries on the \"Little room to carry\" plays",
+        fontsize=9.3, color=PALETTE["muted"], va="top",
     )
 
     segs = [
@@ -204,8 +220,8 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
         ("Touchline", 100.0 * cr["phi_bnd"], PALETTE["boundary"]),
     ]
 
-    bar_x0, bar_w_total = 3.5, 93.0
-    bar_y, bar_h = 5.55, 2.05
+    bar_x0, bar_w_total = 0.5, 99.0
+    bar_y, bar_h = 5.65, 2.05
     left = bar_x0
     for label, pct, col in segs:
         seg_w = bar_w_total * (pct / 100.0)
@@ -218,7 +234,7 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
         ax_b.text(
             left + seg_w / 2.0, bar_y + bar_h / 2.0,
             f"{pct:.0f}%",
-            ha="center", va="center", fontsize=14.0, fontweight="bold", color="#FFFFFF", zorder=4,
+            ha="center", va="center", fontsize=14.2, fontweight="bold", color="#FFFFFF", zorder=4,
         )
         left += seg_w
 
@@ -233,38 +249,32 @@ def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_
         color=PALETTE["gold"], lw=2.0, solid_capstyle="round", zorder=4,
     )
     ax_b.text(
-        min(b_mid, 80.5), by_bot - 0.35,
+        min(b_mid, 81.5), by_bot - 0.38,
         f"{100.0 * cr['support_plus_touchline']:.1f}% (~one-third)\nbeyond the leading presser",
-        ha="center", va="top", fontsize=9.4, fontweight="bold", color="#7C5308",
-        bbox=dict(boxstyle="round,pad=0.36", facecolor=PALETTE["gold_bg"], edgecolor=PALETTE["gold"], linewidth=1.1),
+        ha="center", va="top", fontsize=9.6, fontweight="bold", color="#7C5308",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor=PALETTE["gold_bg"], edgecolor=PALETTE["gold"], linewidth=1.1),
     )
 
-    # Clean 3-column legend cards at bottom of Panel B
-    leg_y = 1.05
-    col_xs = [3.5, 36.5, 70.5]
-    sub_notes = ["Closest / primary presser", "2nd+ defenders & cover", "Boundary (out of play)"]
+    # Clean 3-column legend at bottom of right half
+    leg_y = 0.95
+    col_xs = [0.5, 35.0, 72.0]
+    sub_notes = ["Closest presser", "2nd+ defenders", "Out of play"]
     for (label, pct, col), lx, note in zip(segs, col_xs, sub_notes):
         ax_b.add_patch(
             patches.FancyBboxPatch(
-                (lx, leg_y + 0.32), 2.5, 0.72,
+                (lx, leg_y + 0.30), 2.6, 0.74,
                 boxstyle="round,pad=0.02,rounding_size=0.14",
                 facecolor=col, edgecolor="none",
             )
         )
-        ax_b.text(lx + 3.6, leg_y + 0.78, f"{label}", fontsize=9.1, fontweight="bold", color=PALETTE["ink"], va="center")
-        ax_b.text(lx + 3.6, leg_y + 0.08, f"{pct:.1f}% · {note}", fontsize=7.8, color=PALETTE["muted"], va="center")
+        ax_b.text(lx + 3.8, leg_y + 0.80, f"{label}", fontsize=9.4, fontweight="bold", color=PALETTE["ink"], va="center")
+        ax_b.text(lx + 3.8, leg_y + 0.08, f"{pct:.1f}% · {note}", fontsize=8.4, color=PALETTE["muted"], va="center")
 
-    # Subtle outer frame on Panel B to visually match Panel A card weight
-    ax_b.add_patch(
-        patches.Rectangle((0, 0), 100, 10, fill=False, edgecolor=PALETTE["border"], linewidth=0.9, zorder=1)
-    )
-
-    # Clean footer summary
+    # Clean, readable single-line footer
     fig.text(
-        0.065, 0.045,
-        f"Zero machine learning · Strictly causal trailing velocities · Error bars show 95% Wilson CIs · "
-        f"Every active PressCone contributor was camera-detected on {100.0 * fov['seen_active_contributors']:.1f}% of all {res['n_possessions']:,} open-play receptions (vs. {100.0 * fov['all10_outfield_detected']:.1f}% for all 10 defenders).",
-        fontsize=8.3, color=PALETTE["muted"],
+        0.036, 0.045,
+        "Pure physics, zero machine learning · Strictly causal velocities · Error bars show 95% Wilson confidence intervals",
+        fontsize=9.6, color=PALETTE["muted"],
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
