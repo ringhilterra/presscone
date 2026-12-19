@@ -30,14 +30,14 @@ When defenders overlap, they split the credit. If two defenders can both stop th
 
 Across all twenty A-League matches in the official SkillCorner open dataset, we compared completed passes that SkillCorner labeled under the same medium-pressure rating. When PressCone showed room to carry and an open forward pass, under 9% went backwards. When PressCone showed little room and every forward lane blocked, nearly 29% went backwards, over three times as many backpasses under the same pressure label. Across those tight presses, supporting defenders and the touchline accounted for a third of the carry options closed.
 
-Across all completed passes, PressCone ranked forced backward passes ahead of nearest-defender distance, static circles, and standard pressure flags, while shifted-defender placebos dropped to chance. Because PressCone only needs the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera.
-
 ![Backpass rate under matched medium pressure and average Shapley credit split across 20 A-League matches](figures/fig2_validation.png)
 *Fig. 2 - Left: Backpass rate under SkillCorner's medium-pressure label across all 20 A-League matches. Right: Average Shapley credit share across the 151 tight-press plays.*
 
+Across all 11,094 completed passes in the twenty matches, PressCone separated forced backward passes better than nearest-defender distance, static circles, and SkillCorner's pressure flag, while shifted-defender placebos dropped to chance. Because PressCone only depends on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera (full tables in [`docs/METHODS.md`](docs/METHODS.md)).
+
 ## Conclusion
 
-PressCone is a practical, open-source tool for clubs and data providers. Event feeds can add continuous closure and support credit, scouts can spot off-ball pressers who shut down routes without tackling, and analysts can separate coordinated traps from redundant overlap. Coaches can also test pressing angles: on a real A-League press, angling one defender's run inward at the same speed raises closure from 67% to 90% and closes every forward carry using the touchline.
+PressCone opens up several practical football applications. Event feeds gain continuous closure and support credit, scouts can credit off-ball pressers who shut down routes without tackling, and analysts can separate coordinated traps from redundant overlap. Coaches can also test different pressing angles, seeing how angling a defender's closing run inward at the same speed uses the touchline to shut down open inside lanes.
 
 The main limitation is that a short kinematic snapshot estimates which routes stay physically open, not which route a player will choose. It also assumes flat passes and ignores body-orientation turn costs, so bringing 3D body pose into the carrier's reachable movement would be a good next step.
 
