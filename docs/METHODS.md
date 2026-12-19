@@ -1,4 +1,4 @@
-# PressCone — Mathematical Formulation, Parameters & 20-Match Validation
+# PressCone: Mathematical Formulation, Parameters & 20-Match Validation
 
 This document supplements [README.md](../README.md) with the exact equations, configurable defaults in `PressConeConfig`, and full validation tables across all 20 official SkillCorner A-League 2024/25 open-data matches.
 
