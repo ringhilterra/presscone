@@ -1,8 +1,8 @@
-"""Generate the two publication-grade submission figures for PressCone.
+"""Generate the two PressCone submission figures.
 
 Outputs:
-  - presscone/figures/fig1_mechanism.png  (Hero: Match 2006229, 6:13, M. Tilio trap)
-  - presscone/figures/fig2_results.png    (15-Match Locked Holdout Proof + Shapley + FOV)
+  - figures/fig1_mechanism.png  (Hero: Match 2006229, 06:13, M. Tilio wide press trap)
+  - figures/fig2_results.png    (20-Match Zero-ML Validation: Matched Medium Pressure + Shapley Credit Split)
 """
 
 from __future__ import annotations
@@ -13,31 +13,36 @@ from pathlib import Path
 
 warnings.filterwarnings("ignore")
 
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from presscone import PressConeConfig, press_cone
-from presscone.data import DEV_MATCH_IDS, extract_possession_snapshots, load_match, resolve_cup_dir
-from presscone.viz import COLORS, plot_presscone_hero
+from presscone.data import extract_possession_snapshots, load_match, resolve_cup_dir
+from presscone.viz import plot_presscone_hero
 
-FROZEN_CFG = PressConeConfig(
-    horizon_s=1.2,
-    capture_radius_m=1.2,
-    reaction_delay_s=0.2,
-    def_accel_mps2=4.0,
-    def_vmax_mps=8.5,
-    carrier_vmax_mps=6.5,
-    carrier_accel_mps2=4.5,
-    carrier_steer_horizon_s=0.8,
-    pass_speed_mps=15.0,
-    n_time_steps=16,
-    grid_step_mps=0.35,
-    include_boundary=True,
-)
+FROZEN_CFG = PressConeConfig()
+
+# Palette matched to the PressCone video
+PALETTE = {
+    "paper": "#F8F7F3",
+    "panel": "#FFFFFF",
+    "ink": "#1E242B",
+    "muted": "#5A6570",
+    "border": "#D8DDD8",
+    "grid": "#E7EAE6",
+    "open": "#2FA87E",      # Open escape routes
+    "lead": "#E86853",      # Leading defender (coral)
+    "support": "#2E93C9",   # Supporting defenders (blue)
+    "boundary": "#64748B",  # Touchline (slate grey)
+    "gold": "#C58B1B",      # Highlight / lift callout
+    "gold_bg": "#FDF5E4",
+}
 
 
 def make_figure_1(out_path: Path) -> None:
+    """Render Figure 1: Marco Tilio (Match 2006229, 06:13) pitch + escape dial + Shapley credit."""
     mid, eid = 2006229, "8_66"
     m = load_match(mid)
     cup_root = resolve_cup_dir()
@@ -46,7 +51,6 @@ def make_figure_1(out_path: Path) -> None:
     ev = pd.read_csv(cup_root / "matches" / str(mid) / f"{mid}_dynamic_events.csv", low_memory=False)
     r = ev[ev["event_id"] == eid].iloc[0]
 
-    # Lookup passing-option receiver names
     po = ev[
         (ev["event_type"] == "passing_option")
         & (ev["associated_player_possession_event_id"] == eid)
@@ -63,204 +67,218 @@ def make_figure_1(out_path: Path) -> None:
         passes_xy=s["passes_xy"], passes_xt=s["passes_xt"], config=cfg,
     )
     def_labels = [pmap.get(int(pid), str(pid)) for pid in s["def_ids"]]
-    pass_labels = []
-    for k in range(len(s["passes_xy"])):
-        nm = po_names[k] if k < len(po_names) else f"P{k+1}"
-        tag = " (blocked)" if res.pass_blocked_mask[k] else " (open)"
-        pass_labels.append(nm + tag)
+    carrier_name = pmap.get(int(r["player_id"]), "M. Tilio")
 
-    subtitle = (
-        f"Melbourne City vs. Macarthur FC (Held-Out Match {mid}, {int(r['minute_start'])}:{int(r['second_start']):02d})  ·  "
-        f"Carrier: {r['player_name']} ({r['player_position']})  ·  Nearest defender: {s['d_min']:.1f} m away"
-    )
-    outcome_note = "Observed outcome:\nBackward pass to\nN. Atkinson"
-
-    fig = plot_presscone_hero(
-        carrier_xy=s["carrier_xy"],
-        carrier_v=s["carrier_v"],
-        def_xy=s["def_xy"],
-        def_v=s["def_v"],
-        def_det=s["def_det"],
-        def_labels=def_labels,
-        res=res,
-        cfg=cfg,
+    plot_presscone_hero(
+        s["carrier_xy"], s["carrier_v"], s["def_xy"], s["def_v"], s["def_det"],
+        def_labels, res, cfg,
         passes_xy=s["passes_xy"],
-        pass_labels=pass_labels,
-        carrier_name=str(r["player_name"]),
-        match_subtitle=subtitle,
-        outcome_note=outcome_note,
+        pass_labels=po_names[: len(s["passes_xy"])],
+        carrier_name=carrier_name,
+        match_subtitle="SkillCorner Match 2006229 · Melbourne City vs Macarthur FC (06:13) · 100% Camera-Detected",
+        outcome_note="Tilio forced backward\nto N. Atkinson",
         save_path=str(out_path),
+        dpi=240,
     )
-    plt.close(fig)
     print(f"Saved Figure 1 -> {out_path}")
 
 
-def wilson_ci(k: float, n: float, z: float = 1.96) -> tuple[float, float]:
-    if n <= 0:
-        return 0.0, 0.0
-    p = k / n
-    denom = 1.0 + z * z / n
-    center = (p + z * z / (2 * n)) / denom
-    half = z * np.sqrt((p * (1 - p) + z * z / (4 * n)) / n) / denom
-    return max(0.0, center - half), min(1.0, center + half)
-
-
-def make_figure_2(out_path: Path) -> None:
-    res = json.loads(Path("outputs/holdout_results.json").read_text())
-    df = pd.read_parquet("outputs/scored_20m.parquet")
-    hold = df[~df["match_id"].isin(DEV_MATCH_IDS)].copy()
+def make_figure_2(out_path: Path, results_path: Path = Path("outputs/evaluation_results.json")) -> None:
+    """Render Figure 2: Side-by-side matched medium-pressure backpass test + Shapley credit split."""
+    res = json.loads(results_path.read_text())
+    mp = res["medium_pressure_comparison"]
+    room, lim = mp["room"], mp["limited"]
+    cr = res["tight_press_credit_split"]
+    fov = res["broadcast_fov"]
 
     plt.rcParams.update(
         {
             "font.family": "sans-serif",
-            "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-            "axes.edgecolor": "#CBD5E1",
+            "font.sans-serif": ["Helvetica Neue", "Arial", "DejaVu Sans"],
+            "axes.edgecolor": PALETTE["border"],
+            "axes.linewidth": 0.9,
         }
     )
 
-    fig = plt.figure(figsize=(16.2, 5.6), dpi=220, facecolor="white")
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 1.15, 1.05], wspace=0.28)
-    ax1 = fig.add_subplot(gs[0, 0])
-    ax2 = fig.add_subplot(gs[0, 1])
-    ax3 = fig.add_subplot(gs[0, 2])
+    fig = plt.figure(figsize=(13.6, 5.6), facecolor=PALETTE["paper"])
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.05, 1.15], wspace=0.22, left=0.065, right=0.965, top=0.77, bottom=0.17)
 
-    # ==================== PANEL A: ZERO-ML DOSE-RESPONSE CURVE ====================
-    bins = [0.0, 0.2, 0.4, 0.6, 0.8, 1.01]
-    labels = ["0–20%", "20–40%", "40–60%", "60–80%", "80–100%"]
-    x_pos = np.arange(len(labels))
-
-    for tgt, lbl, col, mk in [
-        ("no_prog_escape_4s", "No 4 s progressive escape", "#0D9488", "s"),
-        ("forced_bwd_or_loss", "Forced backward or turnover", "#2563EB", "^"),
-        ("forced_bwd_pass", "Forced backward pass (completed)", "#E63946", "o"),
-    ]:
-        sub = hold[hold[tgt].isin([0, 1])].copy()
-        sub["bin"] = pd.cut(sub["pc_total"], bins=bins, labels=labels, include_lowest=True)
-        ys, lo, hi = [], [], []
-        for b in labels:
-            g = sub[sub["bin"] == b]
-            n = len(g)
-            k = float(g[tgt].sum())
-            p = k / n
-            c_lo, c_hi = wilson_ci(k, n)
-            ys.append(p * 100.0)
-            lo.append((p - c_lo) * 100.0)
-            hi.append((c_hi - p) * 100.0)
-        ax1.errorbar(
-            x_pos, ys, yerr=[lo, hi], color=col, marker=mk, markersize=6.8,
-            lw=2.3, capsize=3.5, label=lbl, zorder=4
-        )
-        # Annotate endpoints cleanly above error caps
-        ax1.text(0, ys[0] + hi[0] + 2.4, f"{ys[0]:.0f}%", fontsize=8.3, fontweight="bold", color=col, ha="center")
-        ax1.text(len(labels) - 1, ys[-1] + hi[-1] + 2.4, f"{ys[-1]:.0f}%", fontsize=8.3, fontweight="bold", color=col, ha="center")
-
-    ax1.set_xticks(x_pos)
-    ax1.set_xticklabels(labels, fontsize=8.8)
-    ax1.set_ylim(0, 99)
-    ax1.set_xlabel("PressCone Carry Closure (Zero-ML Physics)", fontsize=9.2, color=COLORS["text_muted"])
-    ax1.set_ylabel("Observed Outcome Rate (%)", fontsize=9.2, color=COLORS["text_muted"])
-    ax1.set_title("A. Higher Closure → Fewer Escapes\n(15 Held-Out Matches, Zero ML)", fontsize=10.8, fontweight="bold", color=COLORS["text_dark"], pad=9)
-    ax1.spines["top"].set_visible(False)
-    ax1.spines["right"].set_visible(False)
-    ax1.grid(axis="y", color="#E2E8F0", lw=0.8)
-    ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.0)
-
-    # ==================== PANEL B: HELD-OUT BASELINE BENCHMARK + FOV BADGE ====================
-    fbp = res["targets_holdout"]["forced_bwd_pass"]
-    uni = fbp["univariate"]
-    bar_items = [
-        ("Placebo\n(circular shift)", uni["pl_inb"]["auc"], uni["pl_inb"]["ci_low"], uni["pl_inb"]["ci_high"], "#94A3B8"),
-        ("Static 1.3m Disks\n(v=0, a=0)", uni["st_total"]["auc"], uni["st_total"]["ci_low"], uni["st_total"]["ci_high"], "#64748B"),
-        ("SkillCorner\nPressure Flag", uni["sk_pressure"]["auc"], uni["sk_pressure"]["ci_low"], uni["sk_pressure"]["ci_high"], "#475569"),
-        ("Nearest Defender\nDistance (-d_min)", uni["neg_d_min"]["auc"], uni["neg_d_min"]["ci_low"], uni["neg_d_min"]["ci_high"], "#2563EB"),
-        ("PressCone\n(Zero-ML Dynamic)", uni["pc_total"]["auc"], uni["pc_total"]["ci_low"], uni["pc_total"]["ci_high"], "#E63946"),
-    ]
-    y2 = np.arange(len(bar_items))
-    vals = [b[1] for b in bar_items]
-    err_lo = [b[1] - b[2] for b in bar_items]
-    err_hi = [b[3] - b[1] for b in bar_items]
-    bcols = [b[4] for b in bar_items]
-
-    ax2.barh(y2, vals, xerr=[err_lo, err_hi], height=0.58, color=bcols, edgecolor="white", capsize=3, error_kw=dict(ecolor="#0F172A", lw=1.1), zorder=3)
-    ax2.axvline(0.50, color="#94A3B8", ls=":", lw=1.0, zorder=1)
-    for yi, v, hi in zip(y2, vals, err_hi):
-        ax2.text(v + hi + 0.008, yi, f"{v:.3f}", va="center", ha="left", fontsize=8.8, fontweight="bold", color=COLORS["text_dark"])
-
-    ax2.set_yticks(y2)
-    ax2.set_yticklabels([b[0] for b in bar_items], fontsize=8.5, fontweight="bold", color=COLORS["text_dark"])
-    ax2.set_xlim(0.42, 0.745)
-    ax2.set_xlabel("Held-Out AUROC (95% Match-Clustered CI)", fontsize=9.2, color=COLORS["text_muted"])
-    ax2.set_title("B. Zero-ML Forced Backward Pass\nvs. Static, Distance & Pressure Baselines", fontsize=10.8, fontweight="bold", color=COLORS["text_dark"], pad=9)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.grid(axis="x", color="#E2E8F0", lw=0.8)
-
-    # Compact verified lift & FOV immunity callout box
-    fov_seen = res["fov_holdout"]["seen_active_total"] * 100.0
-    fov_10 = res["fov_holdout"]["all10_outfield_detected"] * 100.0
-    sk_lift = fbp["pairs"]["sk_po_pc_vs_sk_po"]["lomo"]["delta"]
-    sk_wins = fbp["pairs"]["sk_po_pc_vs_sk_po"]["lomo_wins_15"]
-    sup_lift = res["support_incremental_holdout"]["turnover_4s"]["delta"]
-    sup_wins = res["support_incremental_holdout"]["turnover_4s"]["wins_15"]
-
-    callout = (
-        f"Held-out context lifts:  +PressCone over SkillCorner +{sk_lift:.3f} ({sk_wins}/15)  ·  "
-        f"+Support+Touchline on 4s regain +{sup_lift:.3f} ({sup_wins}/15)  ·  "
-        f"Broadcast FOV clean: {fov_seen:.1f}% vs {fov_10:.1f}% (all-10)"
+    # Overall title & subtitle
+    fig.text(
+        0.065, 0.925,
+        "Fewer escape routes, over 3× more backpasses — and one-third of the credit goes beyond the first presser",
+        fontsize=14.2, fontweight="bold", color=PALETTE["ink"],
     )
     fig.text(
-        0.5, 0.015, callout, ha="center", va="bottom",
-        fontsize=8.6, fontweight="bold", color=COLORS["text_dark"],
-        bbox=dict(boxstyle="round,pad=0.4", fc="#F8FAFC", ec="#94A3B8", lw=0.9),
+        0.065, 0.865,
+        f"Official SkillCorner open data · All {res['n_matches']} A-League matches · Completed passes rated \"Medium Pressure\" with a forward option (n = {room['completed'] + lim['completed']})",
+        fontsize=10.0, color=PALETTE["muted"],
     )
 
-    # ==================== PANEL C: SHAPLEY SHARE BY ZONE & TRAP TYPE ====================
-    sh = res["shapley_holdout"]
-    groups = [
-        ("Wide Zone\n(|y| ≥ 24 m)", sh["wide_zone"]),
-        ("Multi-Defender\n(≥2 active)", sh["multi_defender"]),
-        ("Half-Space\n(14–24 m)", sh["half_space"]),
-        ("Central Zone\n(|y| < 14 m)", sh["central_zone"]),
+    # =========================================================================
+    # Panel A: Backpass rate under identical SkillCorner medium pressure
+    # =========================================================================
+    ax_a = fig.add_subplot(gs[0, 0])
+    ax_a.set_facecolor(PALETTE["panel"])
+    for spine in ("top", "right"):
+        ax_a.spines[spine].set_visible(False)
+
+    rates = [100.0 * room["rate"], 100.0 * lim["rate"]]
+    yerr_lo = [rates[0] - 100.0 * room["ci_low"], rates[1] - 100.0 * lim["ci_low"]]
+    yerr_hi = [100.0 * room["ci_high"] - rates[0], 100.0 * lim["ci_high"] - rates[1]]
+    xs = [0.0, 1.0]
+    bar_colors = [PALETTE["open"], PALETTE["lead"]]
+
+    ax_a.yaxis.grid(True, linestyle="--", alpha=0.7, color=PALETTE["grid"], zorder=0)
+    ax_a.set_axisbelow(True)
+
+    bars = ax_a.bar(xs, rates, width=0.46, color=bar_colors, edgecolor="none", zorder=3)
+    ax_a.errorbar(
+        xs, rates, yerr=[yerr_lo, yerr_hi],
+        fmt="none", ecolor=PALETTE["ink"], elinewidth=1.4, capsize=5, capthick=1.4, zorder=4,
+    )
+
+    # Bar value annotations
+    counts_txt = [f"{room['backpasses']} of {room['completed']} passes", f"{lim['backpasses']} of {lim['completed']} passes"]
+    for x, r_val, hi, c_txt, col in zip(xs, rates, yerr_hi, counts_txt, bar_colors):
+        ax_a.text(
+            x, r_val + hi + 2.8, f"{r_val:.1f}%",
+            ha="center", va="bottom", fontsize=15.5, fontweight="bold", color=col,
+        )
+        ax_a.text(
+            x, r_val + hi + 0.75, c_txt,
+            ha="center", va="bottom", fontsize=8.8, color=PALETTE["muted"],
+        )
+
+    # 3.3x lift callout pill
+    ax_a.annotate(
+        f"{mp['relative_risk']:.1f}× more backpasses\n(same pressure label)",
+        xy=(0.75, 28.5), xytext=(-0.02, 29.8),
+        ha="left", va="center", fontsize=9.4, fontweight="bold", color="#7C5308",
+        bbox=dict(boxstyle="round,pad=0.45", facecolor=PALETTE["gold_bg"], edgecolor=PALETTE["gold"], linewidth=1.2),
+        arrowprops=dict(arrowstyle="-|>", color=PALETTE["gold"], lw=1.6, connectionstyle="arc3,rad=-0.18"),
+        zorder=5,
+    )
+
+    ax_a.set_xticks(xs)
+    ax_a.set_xticklabels(
+        ["Room to carry\n+ open forward pass", "Little room to carry\n+ forward lanes blocked"],
+        fontsize=9.8, fontweight="bold", color=PALETTE["ink"],
+    )
+    ax_a.tick_params(axis="x", length=0, pad=8)
+    ax_a.set_ylabel("Completed passes played backwards (%)", fontsize=9.8, color=PALETTE["ink"], fontweight="bold")
+    ax_a.set_ylim(0, 44)
+    ax_a.set_xlim(-0.48, 1.48)
+    ax_a.set_yticks([0, 10, 20, 30, 40])
+    ax_a.set_yticklabels(["0%", "10%", "20%", "30%", "40%"], fontsize=9.2, color=PALETTE["muted"])
+    ax_a.set_title(
+        "A. Backpass rate under matched medium pressure",
+        loc="left", fontsize=11.3, fontweight="bold", color=PALETTE["ink"], pad=12,
+    )
+
+    # =========================================================================
+    # Panel B: Who closed those carry options? (Shapley credit split on n = 151)
+    # =========================================================================
+    ax_b = fig.add_subplot(gs[0, 1])
+    ax_b.set_facecolor(PALETTE["panel"])
+    for spine in ("top", "right", "left", "bottom"):
+        ax_b.spines[spine].set_visible(False)
+    ax_b.set_xticks([])
+    ax_b.set_yticks([])
+    ax_b.set_xlim(0, 100)
+    ax_b.set_ylim(0, 10)
+
+    ax_b.set_title(
+        f"B. Who closed those carry options? (n = {lim['completed']} tight presses)",
+        loc="left", fontsize=11.3, fontweight="bold", color=PALETTE["ink"], pad=12,
+    )
+    ax_b.text(
+        3.5, 9.05,
+        "Average Shapley share of closed carries across the 151 \"Little room to carry\" plays",
+        fontsize=9.1, color=PALETTE["muted"], va="top",
+    )
+
+    segs = [
+        ("Leading defender", 100.0 * cr["phi_1st"], PALETTE["lead"]),
+        ("Supporting defenders", 100.0 * cr["phi_support"], PALETTE["support"]),
+        ("Touchline", 100.0 * cr["phi_bnd"], PALETTE["boundary"]),
     ]
-    y3 = np.arange(len(groups))[::-1]
-    s1 = np.array([g[1]["first"] * 100 for g in groups])
-    s2 = np.array([g[1]["second"] * 100 for g in groups])
-    s3 = np.array([g[1]["third_plus"] * 100 for g in groups])
-    sb = np.array([g[1]["touchline"] * 100 for g in groups])
 
-    ax3.barh(y3, s1, height=0.56, color=COLORS["def1"], label="1st Presser", edgecolor="white", lw=0.8)
-    ax3.barh(y3, s2, left=s1, height=0.56, color=COLORS["def2"], label="2nd Support", edgecolor="white", lw=0.8)
-    ax3.barh(y3, s3, left=s1 + s2, height=0.56, color=COLORS["def3"], label="3rd+ Support", edgecolor="white", lw=0.8)
-    ax3.barh(y3, sb, left=s1 + s2 + s3, height=0.56, color=COLORS["boundary"], label="Touchline (11th)", edgecolor="white", lw=0.8)
+    bar_x0, bar_w_total = 3.5, 93.0
+    bar_y, bar_h = 5.55, 2.05
+    left = bar_x0
+    for label, pct, col in segs:
+        seg_w = bar_w_total * (pct / 100.0)
+        rect = patches.FancyBboxPatch(
+            (left + 0.35, bar_y), seg_w - 0.7, bar_h,
+            boxstyle="round,pad=0.02,rounding_size=0.22",
+            facecolor=col, edgecolor="none", zorder=3,
+        )
+        ax_b.add_patch(rect)
+        ax_b.text(
+            left + seg_w / 2.0, bar_y + bar_h / 2.0,
+            f"{pct:.0f}%",
+            ha="center", va="center", fontsize=14.0, fontweight="bold", color="#FFFFFF", zorder=4,
+        )
+        left += seg_w
 
-    for yi, v1, v2, v3, vb in zip(y3, s1, s2, s3, sb):
-        ax3.text(v1 / 2, yi, f"{v1:.0f}%", va="center", ha="center", fontsize=8.5, fontweight="bold", color="white")
-        if v2 >= 8.0:
-            ax3.text(v1 + v2 / 2, yi, f"{v2:.0f}%", va="center", ha="center", fontsize=8.2, fontweight="bold", color="white")
-        if vb >= 10.0:
-            ax3.text(v1 + v2 + v3 + vb / 2, yi, f"{vb:.0f}%", va="center", ha="center", fontsize=8.5, fontweight="bold", color="white")
-
-    ax3.set_yticks(y3)
-    ax3.set_yticklabels([g[0] for g in groups], fontsize=8.8, fontweight="bold", color=COLORS["text_dark"])
-    ax3.set_xlim(0, 100)
-    ax3.set_xlabel("Share of Total PressCone Closure (%)", fontsize=9.2, color=COLORS["text_muted"])
-    ax3.set_title("C. Who Actually Closes the Trap?\nExact Shapley Split Across 15 Matches", fontsize=10.8, fontweight="bold", color=COLORS["text_dark"], pad=9)
-    ax3.spines["top"].set_visible(False)
-    ax3.spines["right"].set_visible(False)
-    ax3.legend(loc="lower center", bbox_to_anchor=(0.5, -0.25), ncol=2, frameon=False, fontsize=8.2)
-
-    fig.suptitle(
-        "Locked 15-Match Held-Out Evaluation (n = 10,977 Open-Play Possessions, DEV-Frozen Physics)",
-        fontsize=13.0, fontweight="bold", color=COLORS["text_dark"], y=0.98
+    # Gold bracket joining Supporting defenders + Touchline
+    b_start = bar_x0 + bar_w_total * cr["phi_1st"] + 0.5
+    b_end = bar_x0 + bar_w_total - 0.5
+    b_mid = 0.5 * (b_start + b_end)
+    by_top, by_bot = bar_y - 0.35, bar_y - 0.85
+    ax_b.plot(
+        [b_start, b_start, b_end, b_end],
+        [by_top, by_bot, by_bot, by_top],
+        color=PALETTE["gold"], lw=2.0, solid_capstyle="round", zorder=4,
     )
-    plt.subplots_adjust(left=0.05, right=0.98, top=0.83, bottom=0.24)
-    fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
+    ax_b.text(
+        min(b_mid, 80.5), by_bot - 0.35,
+        f"{100.0 * cr['support_plus_touchline']:.1f}% (~one-third)\nbeyond the leading presser",
+        ha="center", va="top", fontsize=9.4, fontweight="bold", color="#7C5308",
+        bbox=dict(boxstyle="round,pad=0.36", facecolor=PALETTE["gold_bg"], edgecolor=PALETTE["gold"], linewidth=1.1),
+    )
+
+    # Clean 3-column legend cards at bottom of Panel B
+    leg_y = 1.05
+    col_xs = [3.5, 36.5, 70.5]
+    sub_notes = ["Closest / primary presser", "2nd+ defenders & cover", "Boundary (out of play)"]
+    for (label, pct, col), lx, note in zip(segs, col_xs, sub_notes):
+        ax_b.add_patch(
+            patches.FancyBboxPatch(
+                (lx, leg_y + 0.32), 2.5, 0.72,
+                boxstyle="round,pad=0.02,rounding_size=0.14",
+                facecolor=col, edgecolor="none",
+            )
+        )
+        ax_b.text(lx + 3.6, leg_y + 0.78, f"{label}", fontsize=9.1, fontweight="bold", color=PALETTE["ink"], va="center")
+        ax_b.text(lx + 3.6, leg_y + 0.08, f"{pct:.1f}% · {note}", fontsize=7.8, color=PALETTE["muted"], va="center")
+
+    # Subtle outer frame on Panel B to visually match Panel A card weight
+    ax_b.add_patch(
+        patches.Rectangle((0, 0), 100, 10, fill=False, edgecolor=PALETTE["border"], linewidth=0.9, zorder=1)
+    )
+
+    # Clean footer summary
+    fig.text(
+        0.065, 0.045,
+        f"Zero machine learning · Strictly causal trailing velocities · Error bars show 95% Wilson CIs · "
+        f"Every active PressCone contributor was camera-detected on {100.0 * fov['seen_active_contributors']:.1f}% of all {res['n_possessions']:,} open-play receptions (vs. {100.0 * fov['all10_outfield_detected']:.1f}% for all 10 defenders).",
+        fontsize=8.3, color=PALETTE["muted"],
+    )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=240, facecolor=PALETTE["paper"])
     plt.close(fig)
     print(f"Saved Figure 2 -> {out_path}")
 
 
-if __name__ == "__main__":
+def main() -> None:
     fig_dir = Path("figures")
     fig_dir.mkdir(parents=True, exist_ok=True)
     make_figure_1(fig_dir / "fig1_mechanism.png")
     make_figure_2(fig_dir / "fig2_results.png")
+
+
+if __name__ == "__main__":
+    main()

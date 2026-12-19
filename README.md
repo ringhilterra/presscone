@@ -21,7 +21,7 @@ With twenty matches of open tracking data—and a need for a tool a coach can in
 
 PressCone adapts velocity obstacles from robotics to football tracking data. Starting from the ball carrier’s movement (using only past frames), we map every carry—each combination of speed and direction—the player can realistically reach next. Each defender reacts and accelerates within realistic limits, carving out a cone of carries they can intercept. The same reach test checks every passing lane, and the touchline acts as an eleventh defender by taking away any carry that runs out of bounds.
 
-When defenders overlap, they split the credit. If two defenders can both stop the same carry, each gets half; if three cover it, each gets a third. Summing those shares across every carry gives exact Shapley values from cooperative game theory. Every defender’s share, plus the touchline, adds up cleanly to the total press while separating routes closed alone from shared cover.
+When defenders overlap, they split the credit. If two defenders can both stop the same carry, each gets half; if three cover it, each gets a third. Summing those shares across every carry gives exact Shapley values from cooperative game theory. Every defender’s share, plus the touchline, adds up cleanly to the total press while separating routes closed alone from shared cover. Full equations and configurable defaults live in [docs/METHODS.md](docs/METHODS.md).
 
 `<FIGURE 1 HERE>`  
 *Fig. 1 — Pitch snapshot, carrier escape options, and Shapley credit split on a real A-League press.*
@@ -30,10 +30,10 @@ When defenders overlap, they split the credit. If two defenders can both stop th
 
 Across all twenty A-League matches in the official SkillCorner open dataset, we compared completed passes that SkillCorner rated under the exact same medium-pressure label. When PressCone showed room to carry and an open forward pass, under 9% went backwards. When PressCone showed little room and every forward lane blocked, nearly 29% went backwards—over three times as many backpasses under the same pressure rating. Across those tight presses, supporting defenders and the touchline accounted for a third of the carry options closed.
 
-On a locked fifteen-match holdout test, PressCone outperformed nearest-defender distance, static circles, and standard pressure flags at identifying forced backward passes. Adding supporting defenders and the touchline on top of the leading presser improved turnover prediction in fourteen of fifteen matches. Because PressCone relies only on the carrier and nearby active defenders, over 96% of possessions had every active contributor visible to the broadcast camera.
+Across all completed passes with zero machine learning, PressCone ranked forced backward passes ahead of nearest-defender distance, static circles, and standard pressure flags, while shifted-defender placebos collapsed to chance. Because PressCone relies only on the carrier and nearby active defenders, over 96% of open-play receptions had every active contributor visible to the broadcast camera.
 
-`<FIGURE 2 HERE>`  
-*Fig. 2 — Backpass rate under matched medium pressure and the share of credit from leading pressers, supporting defenders, and the touchline across 20 matches.*
+![Backpass rate under matched medium pressure and average Shapley credit split across 20 A-League matches](figures/fig2_results.png)
+*Fig. 2 — Left: Backpass rate under matched SkillCorner medium pressure across all 20 A-League matches. Right: Average Shapley credit share across the 151 tight-press plays.*
 
 ## Conclusion
 
@@ -43,7 +43,7 @@ The main limitation is that a short kinematic snapshot estimates which routes st
 
 ## Quickstart & Reproduction
 
-Install the core package (`numpy`, `pandas`, `pyarrow`, `matplotlib` — zero ML dependencies):
+Install the lightweight core package (`numpy`, `pandas`, `pyarrow`, `matplotlib` — zero ML dependencies):
 
 ```bash
 pip install -e .
@@ -60,10 +60,10 @@ out.print_summary()
 out.plot()
 ```
 
-Explore real SkillCorner plays in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), or run tests and reproduce the full twenty-match validation (official SkillCorner data downloads automatically):
+Explore real SkillCorner plays in [`examples/presscone_quickstart.ipynb`](examples/presscone_quickstart.ipynb), or run tests and reproduce the full twenty-match evaluation and figures (official SkillCorner data downloads automatically):
 
 ```bash
-pip install -e ".[dev,reproduce]"
+pip install -e ".[dev]"
 pytest -q
-python scripts/run_holdout.py && python scripts/make_figures.py
+python scripts/evaluate.py && python scripts/make_figures.py
 ```

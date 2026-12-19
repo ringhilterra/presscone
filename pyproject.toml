@@ -19,7 +19,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-reproduce = ["scikit-learn>=1.4"]
 notebook = ["ipykernel>=6"]
 dev = ["pytest>=8.0"]
 
