@@ -1,6 +1,6 @@
 # PressCone: A Velocity-Space Model for Collective Pressing and Individual Attribution
 
-*SkillCorner × PySport Analytics Cup 2.0 (Football)* · `<YOUTUBE VIDEO LINK HERE>`
+*SkillCorner × PySport Analytics Cup 2.0 (Football)* · **[Watch the 3-minute video](https://youtu.be/nK204V0h0wE)**
 
 ## Introduction
 
