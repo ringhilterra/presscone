@@ -39,7 +39,7 @@ Across all 11,094 completed passes in the twenty matches, PressCone separated fo
 
 PressCone opens up several practical football applications. Event feeds gain continuous closure and support credit, scouts can credit off-ball pressers who shut down routes without tackling, and analysts can separate coordinated traps from redundant overlap. Coaches can also test different pressing angles, seeing how angling a defender's closing run inward at the same speed uses the touchline to shut down open inside lanes.
 
-The main limitation is that a short kinematic snapshot estimates which routes stay physically open, not which route a player will choose. It also assumes flat passes and ignores body-orientation turn costs, so bringing 3D body pose into the carrier's reachable movement would be a good next step.
+A current limitation is that a single freeze-frame estimates which routes stay physically open, not which option a player will see or choose. It also assumes flat passes and does not account for body orientation or turn costs. Incorporating 3D body pose into the carrier's reachable movement and defender reaction times would be a great next step.
 
 ## Quickstart & Reproduction
 
