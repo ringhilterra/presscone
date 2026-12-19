@@ -43,6 +43,13 @@ A current limitation is that a single freeze-frame estimates which routes stay p
 
 ## Quickstart & Reproduction
 
+PressCone requires Python 3.11 or newer. We recommend creating a fresh virtual environment from the repository root (macOS or Linux).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
 Install the package (`numpy`, `pandas`, `pyarrow`, `matplotlib`):
 
 ```bash

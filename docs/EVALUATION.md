@@ -6,6 +6,8 @@ All results below are reproducible via `python scripts/evaluate.py` across all *
 
 ## 1. Matched Medium-Pressure Test (`sk_pressure == 2`, forward option present)
 
+A forward option is a SkillCorner passing option active at reception whose receiver is more than 2 m ahead of the carrier along the attacking axis. Both the raw JSONL loader and the tracking cache use float32 coordinates before velocity estimation.
+
 | Situation | Backpasses / Completed | Backpass Rate (95% Wilson CI) | Matches |
 |---|---:|---:|---:|
 | Room to carry (`closure <= 20%`) + open forward pass | 10 / 116 | **8.6%** (`4.7%-15.1%`) | 20 / 20 |
@@ -37,6 +39,8 @@ Across those 151 tight-press situations, the average Shapley share of closed car
 | SkillCorner pressure flag | 0.619 | `[0.601, 0.638]` |
 | Static `1.3 m` defender disks | 0.614 | `[0.595, 0.632]` |
 | Circular-shift defender placebo (in-bounds) | 0.482 | `[0.472, 0.493]` |
+
+The placebo pairs each carrier with defenders 50 eligible receptions later in the same match, wrapping around at the end. The SkillCorner pressure flag is available for 10,628 completed passes. The other predictors cover all 11,094.
 
 ---
 
